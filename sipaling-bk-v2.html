@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sipaling BK</title>
+<meta name="claude:search" content="Aplikasi web untuk guru bimbingan konseling: data siswa, absensi harian, buku kasus, konseling, prestasi, home visit, pantauan siswa, dan surat panggilan orang tua. Data disimpan di browser.">
+<style>
+:root{--b1:#2563eb;--b2:#1d4ed8;--bg:#f1f5f9;--tx:#0f172a;--mut:#64748b;--bd:#cbd5e1;--red:#dc2626;--night:#0f172a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+.app{display:flex;flex-direction:column;min-height:100vh}
+@media(min-width:768px){.app{flex-direction:row}}
+aside{background:var(--night);color:#cbd5e1;padding:12px;width:240px;flex-shrink:0}
+aside h1{color:#fff;font-size:20px;margin:8px 8px 16px}
+.nv{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:10px 12px;border-radius:10px;cursor:pointer;margin-bottom:4px;font:inherit}
+.nv:hover{background:#1e293b}
+.nv.on{background:var(--b1);color:#fff;font-weight:600}
+.mob{display:none}
+@media(max-width:767px){aside{display:none}aside.open{display:block}.mob{display:flex;justify-content:space-between;align-items:center;background:var(--night);color:#fff;padding:12px 16px}}
+main{flex:1;min-width:0;padding:16px}
+@media(min-width:768px){main{padding:28px}}
+h2{font-size:24px;margin:0 0 16px;font-weight:800}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(4,1fr)}}
+.stat{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.stat:hover{border-color:var(--b1)}
+.stat b{display:block;font-size:28px;margin-top:6px}
+.in{width:100%;border:1px solid var(--bd);border-radius:10px;padding:9px 11px;font:inherit;background:#fff;color:var(--tx)}
+.in:focus{outline:3px solid #bfdbfe;border-color:var(--b1)}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:10px}
+label .in{margin-top:4px}
+.btn{background:var(--b1);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--b2)}
+.alt{background:#fff;color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+.alt:hover{border-color:var(--b1);color:var(--b2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{background:#eff6ff;color:#1e3a8a;text-align:left;padding:10px;white-space:nowrap}
+.tbl td{padding:10px;border-top:1px solid #e2e8f0;vertical-align:top}
+.wrap{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow-x:auto}
+.lnk{background:none;border:0;font:inherit;font-weight:600;cursor:pointer;padding:0 4px;color:var(--b1)}
+.lnk.r{color:var(--red)}
+.hl{background:#fff;border-left:4px solid var(--b1);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.st{display:flex;gap:4px;flex-wrap:wrap}
+.st button{border:0;background:#f1f5f9;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
+.st button.on{background:var(--b1);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:560px;max-height:90vh;overflow:auto}
+.letter{background:#fff;color:#000;padding:24px;font-family:"Times New Roman",serif;font-size:14px;line-height:1.5;border:1px solid #ddd;border-radius:6px;white-space:pre-wrap}
+</style><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script></head><body>
+<div class="app">
+<div class="mob"><b>Sipaling BK</b><button class="alt" onclick="$('side').classList.toggle('open')">Menu</button></div>
+<aside id="side"></aside>
+<main id="main"></main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='sipaling-bk-v2';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toLocaleDateString('en-CA');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const tgl=d=>d?new Date(d+'T00:00').toLocaleDateString('id-ID',{dateStyle:'long'}):'-';
+
+const MENU=[['dash','Dashboard','🏠'],['absen','Absensi Harian','🗓️'],['siswa','Master Siswa','🎓'],['kasus','Buku Kasus','📕'],['pantau','Pantauan Siswa','🔎'],['panggil','Surat Panggilan','✉️'],['konseling','Buku Konseling','💬'],['prestasi','Prestasi','🏆'],['homevisit','Home Visit','🏡'],['config','Pengaturan','⚙️']];
+// format kolom: kunci|label|tipe|opsi|wajib
+const M={
+ siswa:['nis|NIS|text||r','nama|Nama|text||r','kelas|Kelas|text','jk|Jenis kelamin|sel|L,P','wali|Nama orang tua/wali|text','hp|No. HP orang tua|text','alamat|Alamat|area'],
+ kasus:['tanggal|Tanggal|date||r','nis|Siswa|siswa||r','jenis|Jenis pelanggaran|text','poin|Poin|number','tindakan|Tindakan|area'],
+ konseling:['tanggal|Tanggal|date||r','nis|Siswa|siswa||r','layanan|Bidang|sel|Pribadi,Sosial,Belajar,Karier','masalah|Masalah|area','solusi|Solusi / kesepakatan|area','tindak|Tindak lanjut|text'],
+ prestasi:['tanggal|Tanggal|date||r','nis|Siswa|siswa||r','prestasi|Prestasi|text||r','tingkat|Tingkat|sel|Sekolah,Kabupaten,Provinsi,Nasional,Internasional'],
+ homevisit:['tanggal|Tanggal|date||r','nis|Siswa|siswa||r','tujuan|Tujuan|area','hasil|Hasil|area'],
+ panggil:['tanggal|Tanggal dibuat|date||r','nis|Siswa|siswa||r','nomor|Nomor surat|text','jadwal|Tanggal panggilan|date','jam|Jam|time','keperluan|Keperluan|area']
+};
+const MT={siswa:'Master Siswa',kasus:'Buku Kasus',konseling:'Buku Konseling',prestasi:'Prestasi',homevisit:'Home Visit',panggil:'Surat Panggilan'};
+
+let D={siswa:[],absen:[],kasus:[],konseling:[],prestasi:[],homevisit:[],panggil:[],config:{}};
+let page='dash',fm=null,vw=null,q='',absTgl=today(),absKelas='',absPick={};
+
+function load(){try{D=Object.assign(D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+const sisw=nis=>D.siswa.find(s=>s.nis===nis)||{};
+const nm=nis=>{const s=sisw(nis);return s.nama?esc(s.nama)+' ('+esc(s.kelas)+')':'-'};
+
+function go(p){page=p;q='';fm=null;vw=null;absPick={};$('side').classList.remove('open');render()}
+function render(){$('side').innerHTML=side();$('main').innerHTML=mainHTML()}
+function updList(){const el=$('list');if(el)el.innerHTML=listHTML(page)}
+
+function side(){return `<h1>Sipaling BK</h1>${MENU.map(([p,n,i])=>`<button class="nv ${p===page?'on':''}" onclick="go('${p}')">${i}&nbsp; ${n}</button>`).join('')}`}
+
+function mainHTML(){
+ const t=MENU.find(m=>m[0]===page)[1];
+ const body=page==='dash'?dash():page==='absen'?absenPage():page==='pantau'?pantauPage():page==='config'?configPage():tablePage(page);
+ return `<h2>${t}</h2>${body}${fm?formModal():''}${vw?letterModal():''}`;
+}
+
+function dash(){
+ const t=today();
+ const alpaHari=D.absen.filter(a=>a.tanggal===t&&a.status==='Alpa').length;
+ const stats=[['siswa','Siswa',D.siswa.length],['kasus','Kasus',D.kasus.length],['konseling','Konseling',D.konseling.length],['prestasi','Prestasi',D.prestasi.length],['homevisit','Home visit',D.homevisit.length],['panggil','Surat panggilan',D.panggil.length],['absen','Alpa hari ini',alpaHari],['pantau','Perlu dipantau',summary().length]];
+ const bars=stats.slice(1,6);const max=Math.max(1,...bars.map(b=>b[2]));
+ return `<div class="card" style="background:linear-gradient(135deg,#2563eb,#1e3a8a);color:#fff;border:0">
+  <div style="font-size:24px;font-weight:800">Selamat bertugas, ${esc(D.config.guru_bk||'Guru BK')}</div>
+  <div style="opacity:.85;margin-top:4px">${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</div></div>
+ <div class="grid">${stats.map(([p,n,v])=>`<button class="stat" onclick="go('${p}')"><span>${n}</span><b>${v}</b></button>`).join('')}</div>
+ <div class="card" style="margin-top:16px"><b>Ringkasan layanan</b>${bars.map(([,n,v])=>`<div style="font-size:14px;margin-top:10px">${n}: ${v}<div style="height:8px;background:#e2e8f0;border-radius:4px"><div style="height:8px;background:var(--b1);border-radius:4px;width:${v/max*100}%"></div></div></div>`).join('')}</div>`;
+}
+
+function absenPage(){
+ const kelas=[...new Set(D.siswa.map(s=>s.kelas).filter(Boolean))].sort();
+ const list=D.siswa.filter(s=>s.kelas===absKelas);
+ const stat=s=>absPick[s.nis]||(D.absen.find(a=>a.tanggal===absTgl&&a.nis===s.nis)||{}).status||'Hadir';
+ return `<div class="row">
+  <input type="date" class="in" style="width:auto" value="${absTgl}" onchange="absTgl=this.value;absPick={};render()">
+  <select class="in" style="width:auto" onchange="absKelas=this.value;absPick={};render()"><option value="">Pilih kelas</option>${kelas.map(k=>`<option ${k===absKelas?'selected':''}>${esc(k)}</option>`).join('')}</select>
+  ${list.length?'<button class="btn" onclick="saveAbsen()">Simpan absensi</button>':''}</div>
+ ${list.length?list.map(s=>`<div class="hl"><b>${esc(s.nama)}</b><div class="st">${['Hadir','Sakit','Izin','Alpa'].map(o=>`<button class="${stat(s)===o?'on':''}" onclick="absPick['${esc(s.nis)}']='${o}';render()">${o}</button>`).join('')}</div></div>`).join(''):'<p style="color:var(--mut)">Pilih kelas untuk mengisi absensi. Data kelas diambil dari Master Siswa.</p>'}`;
+}
+function saveAbsen(){
+ D.siswa.filter(s=>s.kelas===absKelas).forEach(s=>{
+  const st=absPick[s.nis]||(D.absen.find(a=>a.tanggal===absTgl&&a.nis===s.nis)||{}).status||'Hadir';
+  const i=D.absen.findIndex(a=>a.tanggal===absTgl&&a.nis===s.nis);
+  if(i>-1)D.absen[i].status=st;else D.absen.push({id:uid(),tanggal:absTgl,nis:s.nis,status:st});
+ });
+ save();alert('Absensi disimpan.');render();
+}
+
+function summary(){
+ return D.siswa.map(s=>{
+  const poin=D.kasus.filter(p=>p.nis===s.nis).reduce((t,p)=>t+(Number(p.poin)||0),0);
+  const alpa=D.absen.filter(a=>a.nis===s.nis&&a.status==='Alpa').length;
+  const level=poin>=75||alpa>=5?'Panggil orang tua':poin>=25||alpa>=3?'Pembinaan':'';
+  return {...s,poin,alpa,level};
+ }).filter(s=>s.level).sort((a,b)=>b.poin-a.poin);
+}
+function pantauPage(){
+ const l=summary();
+ if(!l.length)return '<p style="color:var(--mut)">Belum ada siswa yang perlu dipantau. Daftar ini terisi otomatis dari buku kasus dan absensi.</p>';
+ return l.map(s=>`<div class="hl" style="border-left-color:${s.level.startsWith('Panggil')?'var(--red)':'var(--b1)'}"><div><b>${esc(s.nama)}</b> (${esc(s.kelas)})<div style="color:var(--mut);font-size:14px">${s.poin} poin, ${s.alpa} kali alpa. Saran: ${s.level.toLowerCase()}</div></div><button class="btn" onclick="buatPanggil('${esc(s.nis)}',${s.poin},${s.alpa})">Buat surat panggilan</button></div>`).join('');
+}
+function buatPanggil(nis,poin,alpa){page='panggil';openForm('panggil',{nis,keperluan:`Pembinaan: ${poin} poin pelanggaran, ${alpa} kali alpa.`})}
+
+function configPage(){
+ const c=D.config;
+ const fields=[['nama_sekolah','Nama sekolah'],['alamat','Alamat sekolah'],['kota','Kota (untuk tanggal surat)'],['guru_bk','Nama guru BK'],['nip_bk','NIP guru BK'],['kepala','Nama kepala sekolah'],['nip_kepala','NIP kepala sekolah']];
+ return `<form class="card" style="max-width:560px" onsubmit="saveConfig(event)">${fields.map(([k,l])=>`<label>${l}<input class="in" name="${k}" value="${esc(c[k])}"></label>`).join('')}<button class="btn">Simpan pengaturan</button></form>`;
+}
+function saveConfig(e){e.preventDefault();D.config=Object.fromEntries(new FormData(e.target).entries());save();alert('Pengaturan disimpan.');render()}
+
+function tablePage(k){
+ return `<div class="row"><input class="in" placeholder="Cari data" style="max-width:280px" value="${esc(q)}" oninput="q=this.value;updList()"><button class="btn" onclick="openForm('${k}')">Tambah data</button></div>${k==='siswa'?importPanel():''}<div id="list">${listHTML(k)}</div>`;
+}
+function listHTML(k){
+ const ql=q.toLowerCase();
+ const rows=D[k].filter(r=>Object.values(r).join(' ').toLowerCase().includes(ql)).reverse();
+ const cols=M[k].map(s=>s.split('|'));
+ const body=rows.map(r=>`<tr>${cols.map(([key,,t])=>`<td>${t==='siswa'?nm(r[key]):esc(r[key])}</td>`).join('')}
+  <td style="white-space:nowrap"><button class="lnk" onclick="editRec('${k}','${r.id}')">Ubah</button><button class="lnk r" onclick="delRec('${k}','${r.id}')">Hapus</button>${k==='panggil'?`<button class="lnk" onclick="viewLetter('${r.id}')">Lihat surat</button>`:''}</td></tr>`).join('');
+ return `<div class="wrap">${rows.length?`<table class="tbl"><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>Aksi</th></tr></thead><tbody>${body}</tbody></table>`:'<p style="padding:24px;text-align:center;color:var(--mut)">Belum ada data. Pilih “Tambah data” untuk mulai.</p>'}</div>`;
+}
+
+const COLMAP={nis:['nis','nisn'],nama:['nama','namasiswa'],kelas:['kelas'],jk:['jk','jeniskelamin','kelamin'],wali:['wali','namaortu','namaorangtua','namaortuwali','namaorangtuawali'],hp:['hp','nohp','hportu','nohportu','telepon','notelp'],alamat:['alamat']};
+const TPL_HEAD=['NIS','Nama','Kelas','Jenis Kelamin','Nama Orang Tua/Wali','No HP Orang Tua','Alamat'];
+const norm=s=>String(s??'').toLowerCase().replace(/[^a-z]/g,'');
+function mapRow(r){const o={};for(const k in COLMAP){const src=Object.keys(r).find(h=>COLMAP[k].includes(norm(h)));o[k]=src!==undefined?String(r[src]??'').trim():''}return o}
+function importRows(rows){
+  const list=rows.map(mapRow).filter(r=>r.nis&&r.nama);
+  if(!list.length)return alert('Tidak ada baris dengan NIS dan Nama. Periksa judul kolom (lihat template).');
+  const baru=list.filter(r=>!D.siswa.some(s=>s.nis===r.nis)).length;
+  if(!confirm(`Impor ${list.length} siswa: ${baru} baru, ${list.length-baru} diperbarui (NIS sama). Lanjutkan?`))return;
+  list.forEach(r=>{const bersih=Object.fromEntries(Object.entries(r).filter(([,v])=>v));const i=D.siswa.findIndex(s=>s.nis===r.nis);if(i>-1)D.siswa[i]={...D.siswa[i],...bersih};else D.siswa.push({...bersih,id:uid()})});
+  save();render();alert('Impor selesai.');
+}
+function importFile(e){
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(typeof XLSX==='undefined')return alert('Pustaka Excel belum termuat. Gunakan "Tempel dari Excel".');
+  const rd=new FileReader();
+  rd.onload=()=>{const wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});importRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false}))};
+  rd.readAsArrayBuffer(f);
+}
+function importPaste(){
+  const t=$('tempel').value.trim();if(!t)return alert('Tempel data dari Excel dulu.');
+  const lines=t.split(/\r?\n/).filter(Boolean);
+  const sep=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':',';
+  const head=lines[0].split(sep).map(h=>h.trim());
+  importRows(lines.slice(1).map(l=>{const c=l.split(sep);return Object.fromEntries(head.map((h,i)=>[h,(c[i]||'').trim()]))}));
+}
+async function unduhTemplate(){
+  const dl=await window.claude?.use('downloads');
+  if(!dl)return alert('Unduhan tidak tersedia di tampilan ini. Salin template dari bagian "Template kolom".');
+  let data,filename;
+  if(typeof XLSX!=='undefined'){
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([TPL_HEAD]),'Siswa');
+    data=XLSX.write(wb,{bookType:'xlsx',type:'array'});filename='Template_Siswa.xlsx';
+  }else{data=TPL_HEAD.join(',')+'\n';filename='Template_Siswa.csv'}
+  try{await dl.save({filename,data})}
+  catch(e){alert(e.code==='declined'?'Unduhan dibatalkan.':'Unduhan gagal, gunakan cara salin dari bagian "Template kolom".')}
+}
+function importPanel(){return `<div class="card"><b>Impor data siswa dari Excel</b>
+<p style="color:var(--mut);font-size:14px;margin:6px 0 12px">Kolom wajib: <b>NIS</b> dan <b>Nama</b>. Siswa dengan NIS yang sudah ada akan diperbarui.</p>
+<div class="row"><label class="alt" style="cursor:pointer;margin:0">Pilih file Excel / CSV<input type="file" accept=".xlsx,.xls,.csv" hidden onchange="importFile(event)"></label></div>
+<label>Atau tempel dari Excel (salin baris judul dan data, lalu tempel di sini)<textarea id="tempel" class="in" rows="4"></textarea></label>
+<div class="row"><button class="btn" onclick="importPaste()">Impor dari tempelan</button><button class="alt" onclick="unduhTemplate()">Unduh template Excel</button></div>
+<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Template kolom</summary>
+<p style="font-size:14px;color:var(--mut)">Klik kotak di bawah, salin (Ctrl/Cmd+C), lalu tempel di Excel mulai dari sel A1. Isi data di baris berikutnya dan simpan sebagai .xlsx.</p>
+<textarea class="in" rows="2" readonly onclick="this.select()">${esc(TPL_HEAD.join('\t'))}</textarea></details></div>`}
+function openForm(k,rec){
+ const v=Object.assign({},rec||{});
+ if(M[k].some(s=>s.startsWith('tanggal|'))&&!v.tanggal)v.tanggal=today();
+ fm={k,id:v.id||null,v};render();
+}
+function editRec(k,id){openForm(k,D[k].find(x=>x.id===id))}
+function delRec(k,id){if(confirm('Hapus data ini?')){D[k]=D[k].filter(x=>x.id!==id);save();render()}}
+function fld(spec,v){
+ const [k,l,t,o,r]=spec.split('|');const req=r?'required':'';
+ let el;
+ if(t==='sel')el=`<select class="in" name="${k}" ${req}><option value="">Pilih</option>${o.split(',').map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>`;
+ else if(t==='siswa')el=`<select class="in" name="${k}" ${req}><option value="">Pilih siswa</option>${D.siswa.map(x=>`<option value="${esc(x.nis)}" ${x.nis===v?'selected':''}>${esc(x.nama)} (${esc(x.kelas)})</option>`).join('')}</select>`;
+ else if(t==='area')el=`<textarea class="in" name="${k}" rows="3">${esc(v)}</textarea>`;
+ else el=`<input class="in" name="${k}" type="${t}" value="${esc(v)}" ${req}>`;
+ return `<label>${l}${el}</label>`;
+}
+function formModal(){
+ const {k,id,v}=fm;
+ return `<div class="modal"><form class="box" onsubmit="submitForm(event)">
+  <h3 style="margin-top:0;font-size:20px">${id?'Ubah':'Tambah'} ${MT[k]}</h3>
+  ${M[k].map(s=>fld(s,v[s.split('|')[0]])).join('')}
+  <div class="row" style="justify-content:flex-end"><button type="button" class="alt" onclick="fm=null;render()">Batal</button><button class="btn">Simpan</button></div>
+ </form></div>`;
+}
+function submitForm(e){
+ e.preventDefault();
+ const fd=new FormData(e.target);const o={};
+ for(const s of M[fm.k]){const k=s.split('|')[0];o[k]=(fd.get(k)||'').toString().trim()}
+ const k=fm.k;
+ if(k==='siswa'&&!fm.id&&D.siswa.some(x=>x.nis===o.nis)){alert('NIS sudah terdaftar.');return}
+ if(fm.id){const i=D[k].findIndex(x=>x.id===fm.id);if(i>-1)D[k][i]={...o,id:fm.id}}
+ else D[k].push({...o,id:uid()});
+ fm=null;save();render();
+}
+
+function letterText(r){
+ const c=D.config,s=sisw(r.nis);
+ return [c.nama_sekolah||'NAMA SEKOLAH',c.alamat||'','','Nomor : '+(r.nomor||'-'),'Perihal : Panggilan Orang Tua/Wali','','Yth. Orang Tua/Wali dari '+(s.nama||r.nis||'-'),'di Tempat','',
+  'Dengan hormat, kami mengharapkan kehadiran Bapak/Ibu di sekolah untuk membicarakan perkembangan putra/putri Bapak/Ibu, dengan rincian berikut.','',
+  'Nama          : '+(s.nama||'-'),'NIS / Kelas    : '+(s.nis||'-')+' / '+(s.kelas||'-'),'Hari, tanggal  : '+tgl(r.jadwal),'Pukul         : '+(r.jam||'-'),'Tempat        : Ruang BK','Keperluan      : '+(r.keperluan||'-'),'',
+  'Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.','',(c.kota?c.kota+', ':'')+tgl(r.tanggal),'Guru BK','','',c.guru_bk||'................','NIP. '+(c.nip_bk||'-')].join('\n');
+}
+function viewLetter(id){vw=id;render()}
+function letterModal(){
+ const r=D.panggil.find(x=>x.id===vw);if(!r)return '';
+ return `<div class="modal"><div class="box"><div class="letter">${esc(letterText(r))}</div>
+  <div class="row" style="justify-content:flex-end;margin:12px 0 0"><button class="alt" onclick="vw=null;render()">Tutup</button></div></div></div>`;
+}
+
+load();render();
+</script></body></html>
